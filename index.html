@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="build" content="1c9ed3e">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Marble Race</title>
+<link rel="stylesheet" href="./app/style-BIB3C6FC.css">
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="cut"></div>
+
+<div id="preview" class="hidden" role="dialog" aria-label="Course preview">
+  <div id="previewCard" class="panel"><div id="previewHead"></div><div id="previewSub"></div></div>
+  <div id="previewBar"><span id="previewStep"></span><span id="previewName"></span></div>
+  <button id="previewSkip" title="Space, Enter or Esc (or tap anywhere)">Skip ▸<small>Space</small></button>
+</div>
+
+<div id="hud" class="hidden">
+  <div id="topleft" class="panel">
+    <div class="brand">MARBLE<span>RACE</span></div>
+    <div id="clock">0:00.00</div>
+    <div id="seedline"></div>
+  </div>
+
+  <div id="board" class="panel"></div>
+
+  <div id="ticker"></div>
+  <div id="tags"></div>
+  <div id="favbar" class="hidden" aria-label="Favorites: tap to follow"></div>
+  <div id="countdown"></div>
+
+  <button id="bumpbtn" title="J: give every marble a big bump"><span class="bi">💥</span><span class="bl">Bump!</span></button>
+  <button id="eventsbtn" title="E: more spectator events" aria-expanded="false" aria-controls="events">⚡</button>
+  <div id="events" class="hidden panel" role="group" aria-label="Spectator events"></div>
+
+  <div id="bottom">
+    <div id="shot" class="panel"><div id="shotkind">AUTO DIRECTOR</div><div id="shotsub"></div></div>
+    <canvas id="progress" width="760" height="46"></canvas>
+    <div id="controls">
+      <div class="group" id="cams">
+        <button data-cam="auto" class="on" title="1">Auto Director</button>
+        <button data-cam="leader" title="2">Leader</button>
+        <button data-cam="top3" title="3">Top 3</button>
+        <button data-cam="mid" title="4">Mid-pack</button>
+        <button data-cam="last" title="5">Back</button>
+      </div>
+      <div class="group">
+        <button id="prev" title="← previous place">◀</button>
+        <button id="next" title="→ next place">▶</button>
+      </div>
+      <div class="group" id="speeds">
+        <button id="pause" title="Space">❚❚</button>
+        <button id="ctlbtn" title="K: show or hide the extra controls" aria-expanded="true">▾</button>
+        <button data-speed="0.5">½×</button>
+        <button data-speed="1" class="on">1×</button>
+        <button data-speed="2">2×</button>
+        <button data-speed="4">4×</button>
+      </div>
+      <div class="group">
+        <button id="replaybtn" title="I: instant replay of the last seconds (the race waits)">⏪ Replay</button>
+        <button id="chase" title="C">Chase only</button>
+        <button id="ridercam" title="B: ride just above the followed marble (press again to leave)">Marble Cam</button>
+        <button id="funnelcam" title="U: watch funnel drains from below (opt-in)">Funnel Cam</button>
+        <button id="slowmo" class="on" title="S">Slow-mo</button>
+        <button id="zoombtn" title="Z / Shift+Z: camera zoom">Zoom</button>
+        <button id="marblebtn" title="V: cycle marble styles">Marbles</button>
+        <button id="bandbtn" class="on" title="G: show or hide the colour band on every marble">Bands</button>
+        <button id="timebtn" title="T: cycle the time of day (also during the course preview)">Day</button>
+        <button id="cleanbtn" title="H: clean view (hide everything)">Clean view</button>
+        <button id="sound" class="on" title="M">🔊</button>
+        <input type="range" id="vol" min="0" max="1" step="0.05" value="0.8" title="Volume">
+        <button id="menubtn" title="Esc">Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="podiumStage" class="hidden">
+  <div id="podium3d"></div>
+  <div id="awardline" class="hidden" role="status" aria-live="polite"></div>
+  <div id="plabels"><div class="pl"></div><div class="pl"></div><div class="pl"></div></div>
+</div>
+
+<div id="results" class="hidden panel">
+  <h2 id="resultsTitle">FINAL RESULTS</h2>
+  <div id="teamResults" class="hidden"></div>
+  <div id="winner"></div>
+  <ol id="podium" start="4"></ol>
+  <div class="row">
+    <button id="watch">Keep watching</button>
+    <button id="reelbtn" title="The best moments of this race">🎬 Highlights</button>
+    <button id="replayfinish">⏪ Replay finish</button>
+    <button id="photobtn" title="The winning moment, held on the line">📸 Photo</button>
+    <button id="retire" class="hidden" title="Count the finishers now: everyone still on the course is retired">Retire the rest</button>
+    <button id="standingsBtn" class="primary hidden">Standings</button>
+    <button id="rematch" class="primary">Rematch (same track)</button>
+    <button id="newtrack" class="primary">New track</button>
+  </div>
+</div>
+
+<div id="nextup" class="hidden panel">
+  <div class="what" id="nextupWhat">New track in</div>
+  <div class="n" id="nextupN">10</div>
+  <div class="bar"><i id="nextupBar"></i></div>
+  <button id="nextupStay">Stay here</button>
+</div>
+
+<div id="replaybar" class="hidden panel" role="group" aria-label="Replay">
+  <div class="rp-head"><span class="rp-badge">● REPLAY</span><span id="rpTitle"></span><span id="rpInfo" aria-live="polite"></span></div>
+  <input type="range" id="rpScrub" min="0" max="1000" step="1" value="0" aria-label="Position in the replay">
+  <div class="rp-row">
+    <button id="rpBack" title="← back 1 s">⏮</button>
+    <button id="rpFrameBack" title=", one sample back">◀▮</button>
+    <button id="rpPlay" title="Space: play or pause">❚❚</button>
+    <button id="rpFrameFwd" title=". one sample on">▮▶</button>
+    <button id="rpFwd" title="→ on 1 s">⏭</button>
+    <span class="rp-group" id="rpRates"></span>
+    <span id="rpTime"></span>
+  </div>
+  <div class="rp-row" id="rpCams" role="radiogroup" aria-label="View"></div>
+  <div class="rp-row"><button id="rpSkip" title="Jump to the next part, or leave">Skip ▸</button><button id="rpExit" class="primary" title="Esc or I">Back to the race</button></div>
+</div>
+
+<div id="champ" class="hidden" role="dialog" aria-modal="true" aria-label="Championship"></div>
+<div id="favpick" class="hidden" role="dialog" aria-modal="true" aria-label="Pick favorites"></div>
+<div id="playerpick" class="hidden" role="dialog" aria-modal="true" aria-label="Players"></div>
+
+<div id="menu">
+  <div class="kid">
+    <h1 class="title">MARBLE<span>RACE</span></h1>
+
+    <div class="step"><span class="stepn">1</span> Where do the marbles race?</div>
+    <div id="themeCards" class="themes" role="radiogroup" aria-label="Theme"></div>
+
+    <div class="pickrow">
+      <div class="pick">
+        <div class="step"><span class="stepn">2</span> How many?</div>
+        <div id="countPick" class="opts" role="radiogroup" aria-label="How many marbles"></div>
+      </div>
+      <div class="pick">
+        <div class="step"><span class="stepn">3</span> How long?</div>
+        <div id="lenPick" class="opts" role="radiogroup" aria-label="Course length"></div>
+      </div>
+    </div>
+
+    <div class="gorow">
+      <button id="resume" class="hidden" title="Esc: back to the race"><span class="ri">↩</span> Back to race</button>
+      <div class="plbox">
+        <button id="playersOpen" class="roll" title="Add people: each picks a marble and a name, and is in every race"><span class="die">🙂</span><span class="rl">Players</span><small id="playersSummary">add names</small></button>
+        <div id="playersMode" role="radiogroup" aria-label="Players in the race"><button data-mode="on" role="radio" title="Players race among the other marbles">On</button><button data-mode="off" role="radio" title="Leave the players out (they are kept)">Off</button><button data-mode="only" role="radio" title="Only the players race: no other marbles">Only</button></div>
+      </div>
+      <button id="teamBtn" class="roll cycle"><span class="die" aria-hidden="true">🤝</span><span class="rl" aria-live="polite"></span></button>
+      <button id="waterBtn" class="roll cycle"><span class="die" aria-hidden="true"></span><span class="rl" aria-live="polite"></span></button>
+      <button id="start" class="go"><span class="goicon">▶</span><span id="startLabel">GO!</span></button>
+      <button id="timePick" class="roll cycle"><span class="die" aria-hidden="true"></span><span class="rl" aria-live="polite"></span></button>
+      <button id="rollTrack" class="roll" title="A different random track"><span class="die">🎲</span><span class="rl">New track</span></button>
+    </div>
+
+    <div class="favrow"><button id="favOpen" class="favbtn" title="Optional: choose racers to cheer for"><span class="fs">☆</span> Pick favorites</button><span id="favSummary" class="favsum">optional</span><button id="bandOpt" class="favbtn" aria-pressed="true" title="G: show or hide the colour band every racer wears">Color bands: on</button><button id="champOpen" class="favbtn" title="A short series of races with points">🏆 Championship</button><span id="champSummary" class="favsum">a series of races</span></div>
+
+    <details id="grownups">
+      <summary><span id="seedchip" class="seedchip">Track code <b id="seedchipVal"></b></span> ⚙ More settings <small>(for grown-ups)</small></summary>
+      <div class="card panel">
+    
+        <label class="field">
+          <span>Marbles <b id="countVal">40</b></span>
+          <input type="range" id="count" min="2" max="200" value="40">
+        </label>
+        <div class="field recipefield">
+          <label for="recipeSel"><span>Race type <small>(what kind of course the builder aims for)</small></span></label>
+          <select id="recipeSel" aria-describedby="recipeNote"></select>
+          <div id="recipePreview" class="recipeprev" aria-live="polite"></div>
+          <small id="recipeNote" class="codenote"></small>
+        </div>
+        <label class="field">
+          <span>Start</span>
+          <select id="startShape">
+            <option value="auto" selected>Surprise me (a start that suits the number of marbles)</option>
+            <option value="classic">Classic hopper</option>
+            <option value="wide">Super wide start</option>
+            <option value="stalls">Starting stalls (lanes)</option>
+            <option value="bend">Curving start</option>
+            <option value="steep">Drag strip (steep drop)</option>
+          </select>
+        </label>
+    
+        <div class="field checks one">
+          <span>Seed lock</span>
+          <label title="Normally every race gets a brand new random track. Tick this to race the same seed every time (type it below)."><input type="checkbox" id="optKeepSeed"> Keep the same seed for every race</label>
+          <label title="Ten seconds after the podium appears the next race starts by itself. Opening the menu or pressing Stay here cancels it."><input type="checkbox" id="optAutoNext"> Start the next race automatically after the podium</label>
+          <label title="Normally the marbles line up in a new random order every race. Tick this to keep the same starting order, so a course code replays the same start."><input type="checkbox" id="optFixedGrid"> Same starting order every race</label>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Track seed</span>
+            <div class="seedrow"><input type="text" id="seed" value=""><button id="dice" title="Random seed">🎲</button></div>
+          </label>
+          <label class="field">
+            <span>Course builder</span>
+            <select id="genSel" title="Which version of the course builder turns the seed into a track. New tracks use the newest; Classic rebuilds seeds from before Marble Race 2.0."></select>
+          </label>
+        </div>
+        <div class="field">
+          <span>Course code <small>(everything that makes this course: copy it to race it again or share it)</small></span>
+          <div class="seedrow coderow"><input type="text" id="courseCode" spellcheck="false" autocomplete="off" aria-label="Course code"><button id="copyCode" type="button" title="Copy the course code">Copy</button><button id="loadCode" type="button" title="Use a pasted course code">Load</button></div>
+          <small id="codeNote" class="codenote"></small>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Course length</span>
+            <select id="length">
+              <option value="short">Short (7 sections)</option>
+              <option value="medium" selected>Medium (12)</option>
+              <option value="long">Long (19)</option>
+              <option value="epic">Epic (29)</option>
+            </select>
+          </label>
+        </div>
+    
+        <div class="two">
+          <label class="field">
+            <span>Theme</span>
+            <select id="theme">
+              <option value="random">Random (seed decides)</option>
+              <option value="toy">Toy Room (all wood)</option>
+              <option value="tron">Neon Arena (night)</option>
+              <option value="waterpark">Water Park (sunny slides)</option>
+              <option value="backyard">Backyard (garden)</option>
+              <option value="christmas">Christmas (snowy village)</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Marbles</span>
+            <select id="marbleMode">
+              <option value="theme">Match the theme</option>
+              <option value="custom">Pick categories…</option>
+            </select>
+          </label>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Marble physics</span>
+            <select id="physics">
+              <option value="standard">Standard (every marble the same)</option>
+              <option value="mix">Crazy Marbles: rubber, steel, floaters</option>
+              <option value="rubber">All Rubber</option>
+              <option value="steel">All Steel</option>
+              <option value="floater">All Floaters</option>
+            </select>
+          </label>
+          <p id="physicsNote" class="hint">Optional. Ordinary races always use identical marbles. Crazy Marbles races are exhibitions: they are shown in the results and never count toward championship points.</p>
+        </div>
+        <div class="checks">
+          <label title="Up to three stretches of the course get a clear canopy and less than half the usual gravity. The race is an exhibition: shown in the results, never counted toward championship points."><input type="checkbox" id="optLowGravity"> Low-gravity sections (exhibition)</label>
+          <label title="Bump, flood, fan and reversing spinners, pressed during a race. Championships have their own switch."><input type="checkbox" id="optEvents" checked> Spectator events (Bump and more)</label>
+        </div>
+        <div class="field" id="teamNamesField">
+          <span>Team names <small>(optional: turn teams on with the Teams button by GO)</small></span>
+          <div class="teamnames" id="teamNames"></div>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Time of day</span>
+            <select id="time">
+              <option value="day">Day</option>
+              <option value="sunset">Golden sunset</option>
+              <option value="rain">Rain</option>
+              <option value="night">Firefly night</option>
+            </select>
+          </label>
+          <p id="timeNote" class="hint">Looks and sound only: the race is the same at every time. Backyard has all four, Water Park has no night and the Toy Room no rain. Christmas offers a moonlit night (Day) and a snowy twilight, the Neon Arena deep night (Day) and an electric dawn (both under Golden sunset).</p>
+        </div>
+        <div class="two">
+          <label class="field">
+            <span>Camera zoom</span>
+            <select id="zoom">
+              <option value="close">Close</option>
+              <option value="normal">Normal</option>
+              <option value="wide">Wide</option>
+              <option value="vwide">Very wide</option>
+              <option value="epic">Epic</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Shot length</span>
+            <select id="pace">
+              <option value="calm">Calm (long shots)</option>
+              <option value="normal">Normal</option>
+              <option value="lively">Lively (quick cuts)</option>
+            </select>
+          </label>
+        </div>
+        <div class="field" id="setsField">
+          <span>Marble categories</span>
+          <div class="checks" id="sets">
+            <label><input type="checkbox" value="classic"> Classic glass</label>
+            <label><input type="checkbox" value="vintage"> Vintage (aggies, cat's eyes)</label>
+            <label><input type="checkbox" value="toybox"> Toy box (painted, polka, beach)</label>
+            <label><input type="checkbox" value="neon"> Neon (glow, circuit, plasma)</label>
+            <label><input type="checkbox" value="metal"> Chrome &amp; metal</label>
+            <label><input type="checkbox" value="cosmic"> Cosmic (galaxy, planets)</label>
+            <label><input type="checkbox" value="glassworks"> Vanes &amp; pearl (cat's eyes, flecked glass)</label>
+            <label><input type="checkbox" value="cores"> Living cores (liquid, lightning, lava)</label>
+            <label><input type="checkbox" value="deepspace"> Deep space (galaxies, worlds, geodes)</label>
+            <label><input type="checkbox" value="curios"> Aquariums &amp; snow globes</label>
+          </div>
+        </div>
+    
+        <div class="field">
+          <span>Track pieces</span>
+          <div class="checks" id="pieces"></div>
+          <a id="piecesOpen" href="pieces.html" target="_blank" rel="noopener">🔍 Look at every section up close, and draw on it</a>
+        </div>
+    
+        <div class="two">
+          <label class="field">
+            <span>Graphics</span>
+            <select id="quality"><option value="high">High (glass, shadows, bloom)</option><option value="low">Low (faster)</option></select>
+          </label>
+          <label class="field checks one">
+            <span>Camera</span>
+            <label><input type="checkbox" id="optSlowmo" checked> Cinematic slow-mo</label>
+          </label>
+        </div>
+        <div class="field checks one" id="specialField">
+          <span>Cameras and course preview</span>
+          <label title="Sweeps beside and above the pack"><input type="checkbox" id="optDrone" checked> Drone</label>
+          <label title="Low, outside the bend, skimming the wall"><input type="checkbox" id="optRailCam" checked> Rail</label>
+          <label title="Rides ahead of the pack, looking back"><input type="checkbox" id="optCable" checked> Cable</label>
+          <label title="Start the countdown straight away after GO, with no flyover of the course"><input type="checkbox" id="optSkipPreview"> Skip the course preview</label>
+          <label title="Marble Cam: slower turns, flatter tilt and a narrower lens"><input type="checkbox" id="optComfort"> Gentle Marble Cam</label>
+        </div>
+        <div class="field checks one">
+          <span>Water</span>
+          <label>Water intensity
+            <select id="optWater">
+              <option value="dry">Dry</option>
+              <option value="trickle">Trickle</option>
+              <option value="stream">Stream</option>
+              <option value="rapids">Rapids</option>
+              <option value="flood">Flood</option>
+            </select>
+          </label>
+        </div>
+        <p class="hint">Keys: <kbd>1</kbd>–<kbd>5</kbd> camera · <kbd>←</kbd><kbd>→</kbd> step through places · <kbd>Space</kbd> pause · <kbd>[</kbd><kbd>]</kbd> speed · <kbd>C</kbd> chase-only · <kbd>B</kbd> Marble Cam · <kbd>U</kbd> Funnel Cam · <kbd>Z</kbd> zoom · <kbd>V</kbd> marble styles · <kbd>H</kbd> clean view · <kbd>J</kbd> big bump · <kbd>R</kbd> rematch · <kbd>Esc</kbd> menu</p>
+      </div>
+    </details>
+  </div>
+</div>
+
+<div id="cleanhint">Clean view · press <kbd>H</kbd> to bring the HUD back</div>
+<div id="loading" class="hidden">Building track…</div>
+
+<script type="module" src="./app/main-4TUITWYN.js"></script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="build" content="1c9ed3e">
+<meta charset="utf-8">
+<title>Marble Race: track sections</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<style>
+  :root { --panel: rgba(14,19,33,.93); --line: rgba(255,255,255,.16); --dim: #a9b6d8; --on: #22e6ff; --list: 236px; --info: 268px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a0e18; color: #f2f5ff; font: 14px/1.35 'Segoe UI', system-ui, sans-serif; }
+  canvas#c, canvas#ink { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  canvas#ink { touch-action: none; cursor: grab; }
+  canvas#ink.turning { cursor: grabbing; }
+  body.draw canvas#ink { cursor: crosshair; }
+  button, select, textarea, input { font: inherit; color: inherit; }
+  button, select { background: rgba(255,255,255,.08); border: 1px solid var(--line); border-radius: 9px; padding: 7px 11px; cursor: pointer; }
+  select option { background: #141a2b; }
+  button:hover, select:hover { background: rgba(255,255,255,.16); }
+  button.on { background: rgba(34,230,255,.2); border-color: var(--on); }
+  :is(button, select, textarea, input):focus-visible { outline: 2px solid var(--on); outline-offset: 1px; }
+  .box { position: fixed; background: var(--panel); border: 1px solid var(--line); }
+  #list { left: 0; top: 0; bottom: 0; width: var(--list); border-width: 0 1px 0 0; display: flex; flex-direction: column; }
+  #list header { padding: 12px 14px 8px; } #list h1 { margin: 0 0 8px; font-size: 17px; }
+  #find { width: 100%; padding: 7px 10px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.07); }
+  #items { flex: 1; overflow-y: auto; padding: 0 8px 10px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.3) transparent; }
+  .item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 5px; margin-bottom: 3px; text-align: left; background: none; border-color: transparent; line-height: 1.2; }
+  .item canvas { width: 80px; height: 52px; border-radius: 6px; background: rgba(255,255,255,.07); flex: none; }
+  .item i { margin-left: auto; font-style: normal; color: #ffd60a; } .item[hidden] { display: none; }
+  #info { right: 0; top: 0; bottom: 0; width: var(--info); border-width: 0 0 0 1px; padding: 14px; display: flex; flex-direction: column; gap: 11px; overflow-y: auto; }
+  #info h2 { margin: 0; font-size: 19px; line-height: 1.2; } #facts { margin: 0; color: var(--dim); font-size: 13px; }
+  .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; } .row > label { display: flex; align-items: center; gap: 6px; }
+  .field { display: grid; grid-template-columns: 62px 1fr; gap: 6px 8px; align-items: center; } .field span { color: var(--dim); }
+  .field > div { display: flex; gap: 6px; align-items: center; } .field > div b { flex: 1; text-align: center; }
+  #note { width: 100%; min-height: 92px; resize: vertical; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: rgba(255,255,255,.07); }
+  #info h3 { margin: 4px 0 0; font-size: 14px; } #info hr { width: 100%; border: 0; border-top: 1px solid var(--line); margin: 2px 0; }
+  #send button { flex: 1; } #send button.main { flex: 1 0 100%; background: #1f9d57; font-weight: 700; } #send button.main:hover { background: #27b566; }
+  #said { min-height: 18px; color: #7ff0a8; font-size: 13px; }
+  #bar { left: calc(var(--list) + (100vw - var(--list) - var(--info)) / 2); bottom: 14px; transform: translateX(-50%); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 7px; align-items: center; max-width: calc(100vw - var(--list) - var(--info) - 16px); }
+  #bar .row { justify-content: center; }
+  body:not(.draw) .drawrow { display: none; }
+  .ink { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); } .ink.on { border-color: var(--on); box-shadow: 0 0 0 2px var(--on); }
+  #tip { left: calc(var(--list) + 12px); top: 12px; padding: 6px 11px; border-radius: 9px; color: var(--dim); font-size: 13px; pointer-events: none; }
+  #busy { left: calc(var(--list) + (100vw - var(--list) - var(--info)) / 2); top: 45%; transform: translate(-50%, -50%); padding: 12px 20px; border-radius: 12px; font-weight: 700; }
+  #typein { position: fixed; z-index: 5; width: 230px; padding: 8px 10px; border-radius: 9px; border: 2px solid var(--on); background: #0c101c; }
+  .gone { display: none !important; }
+  @media (max-width: 900px) {
+    :root { --list: 0px; --info: 0px; }
+    #list { bottom: auto; right: 0; width: auto; height: 96px; flex-direction: row; border-width: 0 0 1px; } #list header { display: none; }
+    #items { display: flex; overflow: auto hidden; padding: 6px; gap: 4px; } .item { width: auto; flex: none; flex-direction: column; gap: 2px; font-size: 11px; max-width: 92px; white-space: nowrap; overflow: hidden; } .item canvas { height: 44px; width: 70px; } .item i { display: none; }
+    #info { top: auto; left: 0; bottom: 0; width: auto; height: 30vh; border-width: 1px 0 0; } #bar { bottom: calc(30vh + 8px); width: max-content; max-width: calc(100vw - 12px); } #tip { display: none; }
+    #bar { padding: 6px; gap: 5px; } #bar button:not(.ink), #bar select { padding: 5px 7px; font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ink"></canvas>
+<nav id="list" class="box" aria-label="Track sections">
+  <header><h1>Track sections</h1><input id="find" type="search" placeholder="Find a section" aria-label="Find a section"></header>
+  <div id="items"></div>
+</nav>
+<div id="tip" class="box">Drag to turn · right-drag to move · wheel to zoom · double-click to zoom in on a spot</div>
+<div id="busy" class="box">Building…</div>
+<div id="bar" class="box" role="toolbar" aria-label="View and drawing">
+  <div class="row drawrow">
+    <button data-tool="pen">✏️ Pen</button><button data-tool="arrow">↗ Arrow</button><button data-tool="note">💬 Note</button>
+    <span id="inks" class="row"></span>
+    <button id="undo" title="Ctrl+Z">Undo</button><button id="clear">Clear</button>
+  </div>
+  <div class="row">
+    <button id="draw" title="D">✏️ Draw</button>
+    <button id="anim" title="Space" aria-pressed="true">Animations: on</button>
+    <select id="speed" aria-label="Animation speed"><option value="1">1× speed</option><option value="0.5">½× speed</option><option value="0.2">⅕× speed</option></select>
+    <button id="run" title="M">Send marbles</button>
+  </div>
+  <div class="row">
+    <button data-view="best" title="R">Reset view</button><button data-view="side">Side</button><button data-view="front">Front</button><button data-view="back">Back</button><button data-view="top">Top</button><button data-view="under">Under</button>
+  </div>
+</div>
+<aside id="info" class="box" aria-label="About this section">
+  <div><h2 id="title"></h2><p id="facts"></p></div>
+  <div class="field">
+    <span>Version</span><div><button id="vprev" aria-label="Previous version">◂</button><b id="ver"></b><button id="vnext" aria-label="Next version">▸</button></div>
+    <span>Setting</span><select id="theme" aria-label="Setting"></select>
+    <span>Time</span><select id="time" aria-label="Time of day"></select>
+    <span>Water</span><select id="water" aria-label="Water"></select>
+  </div>
+  <div class="row">
+    <label><input id="ends" type="checkbox"> Show the track before and after</label>
+    <label><input id="posts" type="checkbox"> Show the posts</label>
+    <label><input id="scenery" type="checkbox"> Show the scenery</label>
+  </div>
+  <hr>
+  <h3>What would you change?</h3>
+  <textarea id="note" maxlength="1000" placeholder="Type your idea, or press Draw and mark it on the section. Both are kept for each version."></textarea>
+  <div id="send" class="row"><button id="copy" class="main">Copy picture</button><button id="save">Save picture</button><button id="link">Copy link</button></div>
+  <div id="said" role="status"></div>
+</aside>
+<script type="module" src="./app/piecelab-Z5JFYKBF.js"></script>
+</body>
+</html>
